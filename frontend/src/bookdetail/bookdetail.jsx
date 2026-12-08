@@ -1,19 +1,51 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import SiteNav from "../components/site-nav";
 import { books } from "../data/books";
+import { getCatalogBooks } from "../data/catalog";
+import {
+  createBorrowedBookLoan,
+  getBorrowedBookIds,
+} from "../data/borrowedBooks";
+import { addNotification } from "../data/notifications";
 import "./bookdetail.css";
 
 function BookDetail() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const book = books.find((item) => item.id === Number(id));
+  const [catalogBooks, setCatalogBooks] = useState(books);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [favorited, setFavorited] = useState(false);
+  const [borrowError, setBorrowError] = useState("");
+  const [borrowedBookIds] = useState(getBorrowedBookIds);
+  const book = catalogBooks.find((item) => item.id === Number(id));
+
+  useEffect(() => {
+    let active = true;
+    getCatalogBooks()
+      .then((loadedBooks) => {
+        if (active) setCatalogBooks(loadedBooks);
+      })
+      .catch((error) => {
+        console.error("Could not load catalogue books:", error);
+      })
+      .finally(() => {
+        if (active) setLoadingCatalog(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (!book) {
+    if (loadingCatalog) {
+      return <main className="book-detail-loading" role="status">Loading book...</main>;
+    }
     return <Navigate to="/discover" replace />;
   }
 
+  const isBorrowed = borrowedBookIds.includes(book.id);
   const metadata = [
     ["ISBN", book.isbn],
     ["Category", book.category],
@@ -24,7 +56,41 @@ function BookDetail() {
   ].filter(([, value]) => value);
 
   const handleBorrow = () => {
-    alert(`Borrowing ${book.title} for 21 days...`);
+    setBorrowError("");
+
+    try {
+      const { loan, isNew } = createBorrowedBookLoan(book.id);
+      const dueDate = new Intl.DateTimeFormat("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }).format(new Date(loan.dueAt));
+      let notificationNotice = "";
+
+      if (isNew) {
+        try {
+          addNotification({
+            type: "borrow",
+            title: "Book borrowed",
+            message: `You borrowed ${book.title}. Return it by ${dueDate}.`,
+          });
+        } catch (notificationError) {
+          console.error("Could not save the borrow notification:", notificationError);
+          notificationNotice = " The notification could not be saved.";
+        }
+      }
+
+      navigate("/dashboard?section=borrow-history", {
+        state: {
+          borrowNotice: isNew
+            ? `${book.title} has been added to your loans. It is due ${dueDate}.${notificationNotice}`
+            : `${book.title} is already in your loan history.`,
+        },
+      });
+    } catch (error) {
+      console.error("Could not save borrowed book:", error);
+      setBorrowError("We couldn't save this loan. Please try again.");
+    }
   };
 
   const handleBuy = () => {
@@ -64,10 +130,16 @@ function BookDetail() {
               >
                 {favorited ? "♥" : "♡"}
               </button>
-              <div className={`book-cover book-cover--${book.tone}`}>
-                <span className="book-cover-mark">B</span>
-                <span className="book-cover-title">{book.title}</span>
-                <span className="book-cover-author">{book.author}</span>
+              <div className={`book-cover book-cover--${book.tone}${book.coverImage ? " book-cover--with-image" : ""}`}>
+                {book.coverImage ? (
+                  <img src={book.coverImage} alt={`Cover of ${book.title}`} />
+                ) : (
+                  <>
+                    <span className="book-cover-mark">B</span>
+                    <span className="book-cover-title">{book.title}</span>
+                    <span className="book-cover-author">{book.author}</span>
+                  </>
+                )}
               </div>
               <div className="book-collection-label">
                 THE BOOKIE CLASSICS COLLECTION
@@ -141,14 +213,21 @@ function BookDetail() {
                 className="btn-borrow"
                 type="button"
                 onClick={handleBorrow}
-                disabled={!book.available}
+                disabled={!book.available || isBorrowed}
               >
-                <span>📖</span> Borrow for 21 days
+                <span>📖</span>
+                {isBorrowed ? "Already borrowed" : "Borrow for 21 days"}
               </button>
               <button className="btn-buy" type="button" onClick={handleBuy}>
                 <span>🛒</span> Buy for {book.price}
               </button>
             </div>
+
+            {borrowError && (
+              <p className="book-detail-borrow-error" role="alert">
+                {borrowError}
+              </p>
+            )}
 
             <div className="book-detail-loan-note">
               <span role="img" aria-label="info">ℹ️</span>

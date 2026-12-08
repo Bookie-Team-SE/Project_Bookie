@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#796178"/>
+      <stop offset="1" stop-color="#302b3e"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <rect x="128" y="128" width="344" height="490" rx="170" fill="#d9c99f" fill-opacity=".16" stroke="#d9c99f" stroke-width="5"/>
+  <rect x="151" y="151" width="298" height="444" rx="148" fill="none" stroke="#d9c99f" stroke-opacity=".58" stroke-width="2"/>
+  <ellipse cx="300" cy="366" rx="91" ry="127" fill="#d8c99e" fill-opacity=".18"/>
+  <path d="M235 340q65-110 130 0m-105 70q40 37 80 0M220 520q80-85 160 0" fill="none" stroke="#e8d9af" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/>
+  <path d="M80 690h440" stroke="#d9c99f" stroke-width="3"/>
+  <text x="300" y="730" fill="#fff6e3" font-family="Georgia,serif" font-size="48" text-anchor="middle" letter-spacing="2">THE PICTURE OF</text>
+  <text x="300" y="790" fill="#fff6e3" font-family="Georgia,serif" font-size="58" text-anchor="middle" letter-spacing="3">DORIAN GRAY</text>
+  <text x="300" y="850" fill="#d9c99f" font-family="Arial,sans-serif" font-size="20" text-anchor="middle" letter-spacing="5">OSCAR WILDE</text>
+</svg>
