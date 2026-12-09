@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from "../data/catalog";
 import bookie from "../assets/bookie.png";
 import libraryImage from "../assets/test.jpg";
 import "../styles/auth.css";
@@ -33,10 +34,16 @@ function Register() {
       return;
     }
 
+    const username = formData.username.trim();
+    if (username.length < 3 || username.length > 50) {
+      setError("Username must be between 3 and 50 characters.");
+      return;
+    }
+
     setLoading(true);
     try {
-      await axios.post("http://localhost:3000/api/users/register", {
-        username: formData.username,
+      await axios.post(`${API_BASE_URL}/users/register`, {
+        username,
         email: formData.email,
         password: formData.password,
       });
@@ -148,8 +155,8 @@ function Register() {
                     value={formData.username}
                     onChange={handleChange}
                     autoComplete="username"
-                    minLength={2}
-                    maxLength={60}
+                    minLength={3}
+                    maxLength={50}
                     required
                   />
                 </div>

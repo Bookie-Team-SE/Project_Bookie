@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from "../data/catalog";
 import bookie from "../assets/bookie.png";
 import "../styles/login.css";
 import libraryImage from "../assets/test.jpg";
@@ -27,20 +28,40 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    const email = formData.email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (!formData.password) {
+      setError("Enter your password.");
+      return;
+    }
+
     setLoading(true);
 
     try {
       const response = await axios.post(
-        "http://localhost:3000/api/users/login",
-        formData
+        `${API_BASE_URL}/users/login`,
+        { ...formData, email }
       );
+
+      if (!response.data?.token || !response.data?.user) {
+        throw new Error("The server did not return a valid login session.");
+      }
 
       localStorage.setItem("bookieToken", response.data.token);
       localStorage.setItem("bookieUser", JSON.stringify(response.data.user));
 
-      navigate("/dashboard");
+      navigate("/dashboard", { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed!");
+      setError(
+        err.response?.data?.message ||
+          (err.request
+            ? "Cannot connect to the server. Check that the backend is running."
+            : err.message || "Login failed.")
+      );
     } finally {
       setLoading(false);
     }
@@ -83,8 +104,8 @@ function Login() {
           </div>
 
           {/* Login Form */}
-          <form onSubmit={handleSubmit}>
-            {error && <p className="error">{error}</p>}
+          <form onSubmit={handleSubmit} noValidate>
+            {error && <p className="login-error" role="alert">{error}</p>}
 
             {/* Email */}
             <div className="form-group">
