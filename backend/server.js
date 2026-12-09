@@ -180,7 +180,7 @@ async function initializeDatabase() {
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
-      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      id INT NOT NULL AUTO_INCREMENT,
       username VARCHAR(50) NOT NULL,
       email VARCHAR(255) NOT NULL,
       password VARCHAR(255) NOT NULL,
@@ -190,10 +190,24 @@ async function initializeDatabase() {
     )
   `);
 
+  const legacyDemoEmail = "admin@bookie.com";
+  const legacyDemoPassword = "temporary_demo_password";
+  const [legacyDemoUsers] = await pool.query(
+    "SELECT id FROM users WHERE email = ? AND password = ? LIMIT 1",
+    [legacyDemoEmail, legacyDemoPassword]
+  );
+  if (legacyDemoUsers.length > 0) {
+    const passwordHash = await bcrypt.hash(legacyDemoPassword, 12);
+    await pool.query(
+      "UPDATE users SET password = ? WHERE id = ? AND password = ?",
+      [passwordHash, legacyDemoUsers[0].id, legacyDemoPassword]
+    );
+  }
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS password_reset_tokens (
       token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-      user_id INT UNSIGNED NOT NULL,
+      user_id INT NOT NULL,
       expires_at DATETIME NOT NULL,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (token_hash),

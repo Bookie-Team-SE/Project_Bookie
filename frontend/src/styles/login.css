@@ -131,6 +131,16 @@
   margin: 0;
 }
 
+.login-error {
+  padding: 10px 12px;
+  margin: 0 0 18px;
+  border: 1px solid #ffd1d1;
+  border-radius: 7px;
+  color: #b42318;
+  background: #fff1f1;
+  font-size: 13px;
+}
+
 /* ==============================
    FORM
 ============================== */
