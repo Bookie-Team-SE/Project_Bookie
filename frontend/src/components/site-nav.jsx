@@ -18,6 +18,19 @@ function getSavedUserName() {
   }
 }
 
+function isSavedUserAdmin() {
+  const savedUser =
+    localStorage.getItem("bookieUser") ||
+    sessionStorage.getItem("bookieUser");
+
+  try {
+    return JSON.parse(savedUser || "{}")?.isAdmin === true;
+  } catch (error) {
+    console.error("Could not read the saved user profile:", error);
+    return false;
+  }
+}
+
 function SiteNav({ activePage, userName = getSavedUserName() }) {
   return (
     <header className="site-nav">
@@ -39,6 +52,15 @@ function SiteNav({ activePage, userName = getSavedUserName() }) {
         >
           My library
         </Link>
+        {isSavedUserAdmin() && (
+          <Link
+            className={`site-nav__link${activePage === "admin" ? " is-active" : ""}`}
+            to="/admin/books"
+            aria-current={activePage === "admin" ? "page" : undefined}
+          >
+            Add books
+          </Link>
+        )}
       </nav>
       <div className="site-nav__profile">
         <div className="site-nav__avatar" aria-hidden="true">

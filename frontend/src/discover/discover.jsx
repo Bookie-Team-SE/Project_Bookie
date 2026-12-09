@@ -1,39 +1,193 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import SiteNav from "../components/site-nav";
 import { books } from "../data/books";
+import { getCatalogBooks } from "../data/catalog";
+import {
+  createBorrowedBookLoan,
+  getBorrowedBookIds,
+} from "../data/borrowedBooks";
+import { addNotification, markNotificationsRead } from "../data/notifications";
+import { getSavedBookIds, persistSavedBookIds } from "../data/savedBooks";
 import "./discover.css";
 
-const filterPills = [
-  { label: "Available to Borrow", active: true },
-  { label: "For Sale", active: false },
-  { label: "Category", active: false, isDropdown: true },
+const sidebarLinks = [
+  ["⌕", "Discover", "/discover"],
+  ["▦", "Overview", "/dashboard?section=overview"],
+  ["◷", "Borrow history", "/dashboard?section=borrow-history"],
+  ["▤", "Purchases", "/dashboard?section=purchases"],
+  ["♡", "Saved books", "/dashboard?section=saved-books"],
+  ["♙", "Profile", "/dashboard?section=profile"],
+  ["♧", "Notifications", "/dashboard?section=notifications"],
+  ["♜", "Security", "/dashboard?section=security"],
 ];
 
-const sidebarLinks = [
-  ["⌕", "Discover", true],
-  ["▦", "Overview", false],
-  ["◷", "Borrow history", false],
-  ["▤", "Purchases", false],
-  ["♡", "Saved books", false],
-  ["♙", "Profile", false],
-  ["♧", "Notifications", false],
-  ["♜", "Security", false],
+const sortOptions = [
+  {
+    value: "featured",
+    label: "Editor's picks",
+    detail: "Hand-picked for curious readers",
+    icon: "✦",
+  },
+  {
+    value: "price-asc",
+    label: "Price: Low to High",
+    detail: "Start with the lowest price",
+    icon: "↑",
+  },
+  {
+    value: "price-desc",
+    label: "Price: High to Low",
+    detail: "Start with the highest price",
+    icon: "↓",
+  },
+  {
+    value: "newest",
+    label: "Newest Arrivals",
+    detail: "Recently added to the shelf",
+    icon: "◷",
+  },
 ];
 
 function Discover() {
   const navigate = useNavigate();
+  const [catalogBooks, setCatalogBooks] = useState(books);
+  const [catalogError, setCatalogError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [forSaleOnly, setForSaleOnly] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [sortOrder, setSortOrder] = useState("featured");
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortControlRef = useRef(null);
+  const sortTriggerRef = useRef(null);
+  const [savedBookIds, setSavedBookIds] = useState(getSavedBookIds);
+  const [savedBooksError, setSavedBooksError] = useState("");
+  const [borrowedBookIds] = useState(getBorrowedBookIds);
+  const [borrowError, setBorrowError] = useState("");
   const booksPerPage = 6;
+  const selectedSort = sortOptions.find((option) => option.value === sortOrder);
+
+  useEffect(() => {
+    let active = true;
+    getCatalogBooks()
+      .then((loadedBooks) => {
+        if (active) {
+          setCatalogBooks(loadedBooks);
+          setCatalogError("");
+        }
+      })
+      .catch((error) => {
+        console.error("Could not load catalogue books:", error);
+        if (active) {
+          setCatalogError("New catalogue books could not be loaded. Please try again later.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSidebarLinkClick = (label) => {
+    if (label !== "Notifications") return;
+
+    try {
+      markNotificationsRead();
+    } catch (error) {
+      console.error("Could not mark notifications as read:", error);
+    }
+  };
+
+  useEffect(() => {
+    if (!sortOpen) return undefined;
+
+    const closeOnOutsideClick = (event) => {
+      if (!sortControlRef.current?.contains(event.target)) {
+        setSortOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") {
+        setSortOpen(false);
+        sortTriggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [sortOpen]);
 
   const handleBorrow = (book) => {
-    console.log("Borrowing:", book.title);
-    // Add your borrow logic here
+    setBorrowError("");
+
+    try {
+      const { loan, isNew } = createBorrowedBookLoan(book.id);
+      const dueDate = new Intl.DateTimeFormat("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }).format(new Date(loan.dueAt));
+      let notificationNotice = "";
+
+      if (isNew) {
+        try {
+          addNotification({
+            type: "borrow",
+            title: "Book borrowed",
+            message: `You borrowed ${book.title}. Return it by ${dueDate}.`,
+          });
+        } catch (notificationError) {
+          console.error("Could not save the borrow notification:", notificationError);
+          notificationNotice = " The notification could not be saved.";
+        }
+      }
+
+      navigate("/dashboard?section=borrow-history", {
+        state: {
+          borrowNotice: isNew
+            ? `${book.title} has been added to your loans. It is due ${dueDate}.${notificationNotice}`
+            : `${book.title} is already in your loan history.`,
+        },
+      });
+    } catch (error) {
+      console.error("Could not save borrowed book:", error);
+      setBorrowError("We couldn't save this loan. Please try again.");
+    }
   };
 
   const handleBuy = (book) => {
     navigate("/checkout", { state: { book, from: "/discover" } });
+  };
+
+  const toggleSavedBook = (bookId) => {
+    const nextSavedBookIds = savedBookIds.includes(bookId)
+      ? savedBookIds.filter((id) => id !== bookId)
+      : [...savedBookIds, bookId];
+
+    try {
+      persistSavedBookIds(nextSavedBookIds);
+      setSavedBookIds(nextSavedBookIds);
+      setCurrentPage(1);
+      setSavedBooksError("");
+    } catch (error) {
+      console.error("Could not update saved books:", error);
+      setSavedBooksError("Could not save this book. Please try again.");
+    }
+  };
+
+  const clearFilters = () => {
+    setAvailableOnly(false);
+    setForSaleOnly(false);
+    setSavedOnly(false);
+    setSelectedCategory("");
+    setCurrentPage(1);
   };
 
   const handleSignOut = () => {
@@ -44,12 +198,55 @@ function Discover() {
     navigate("/login", { replace: true });
   };
 
-  const paginatedBooks = books.slice(
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const categories = [...new Set(catalogBooks.map((book) => book.category).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  const filteredBooks = catalogBooks.filter((book) => {
+    const matchesSearch = [
+      book.title,
+      book.author,
+      book.isbn,
+      book.category,
+    ].some((value) => value?.toLowerCase().includes(normalizedSearch));
+    const matchesAvailability = !availableOnly || book.available === true;
+    const matchesSale = !forSaleOnly || (book.forSale !== false && Boolean(book.price));
+    const matchesSaved = !savedOnly || savedBookIds.includes(book.id);
+    const matchesCategory = !selectedCategory || book.category === selectedCategory;
+
+    return (
+      matchesSearch &&
+      matchesAvailability &&
+      matchesSale &&
+      matchesSaved &&
+      matchesCategory
+    );
+  });
+  const sortedBooks = [...filteredBooks].sort((a, b) => {
+    if (sortOrder === "price-asc") {
+      return Number.parseFloat(a.price.replace(/[^\d.]/g, "")) -
+        Number.parseFloat(b.price.replace(/[^\d.]/g, ""));
+    }
+
+    if (sortOrder === "price-desc") {
+      return Number.parseFloat(b.price.replace(/[^\d.]/g, "")) -
+        Number.parseFloat(a.price.replace(/[^\d.]/g, ""));
+    }
+
+    if (sortOrder === "newest") {
+      return b.id - a.id;
+    }
+
+    return Number(b.editorPick) - Number(a.editorPick) || a.id - b.id;
+  });
+  const totalPages = Math.ceil(sortedBooks.length / booksPerPage);
+  const paginatedBooks = sortedBooks.slice(
     (currentPage - 1) * booksPerPage,
     currentPage * booksPerPage
   );
-
-  const totalPages = Math.ceil(books.length / booksPerPage);
+  const firstResult = filteredBooks.length
+    ? (currentPage - 1) * booksPerPage + 1
+    : 0;
+  const lastResult = Math.min(currentPage * booksPerPage, filteredBooks.length);
 
   return (
     <div className="discover-page">
@@ -58,35 +255,17 @@ function Discover() {
         <aside className="discover-sidebar">
           <p className="discover-sidebar__label">Explore &amp; your account</p>
           <nav aria-label="Discover and account navigation">
-            {sidebarLinks.map(([icon, label, active]) => (
-              label === "Discover" ? (
+            {sidebarLinks.map(([icon, label, path]) => (
                 <Link
-                  className="discover-sidebar__link is-active"
+                  className={`discover-sidebar__link${label === "Discover" ? " is-active" : ""}`}
                   key={label}
-                  to="/discover"
-                  aria-current={active ? "page" : undefined}
+                  to={path}
+                  aria-current={label === "Discover" ? "page" : undefined}
+                  onClick={() => handleSidebarLinkClick(label)}
                 >
                   <span aria-hidden="true">{icon}</span>
                   {label}
                 </Link>
-              ) : label === "Overview" ? (
-                <Link
-                  className="discover-sidebar__link"
-                  key={label}
-                  to="/dashboard"
-                >
-                  <span aria-hidden="true">{icon}</span>
-                  {label}
-                </Link>
-              ) : (
-                <div
-                  className="discover-sidebar__link"
-                  key={label}
-                >
-                  <span aria-hidden="true">{icon}</span>
-                  {label}
-                </div>
-              )
             ))}
           </nav>
           <button
@@ -132,75 +311,208 @@ function Discover() {
             type="text"
             placeholder="Search by title, author, or ISBN"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
           />
-          <button className="search-clear">×</button>
+          <button
+            className="search-clear"
+            type="button"
+            aria-label="Clear search"
+            disabled={!searchQuery}
+            onClick={() => {
+              setSearchQuery("");
+              setCurrentPage(1);
+            }}
+          >
+            ×
+          </button>
         </div>
 
         <div className="toolbar-filters">
-          {filterPills.map((pill, i) => (
-            <button
-              key={i}
-              className={`toolbar-pill ${pill.active ? "is-active" : ""}`}
+          <button
+            className={`toolbar-pill${availableOnly ? " is-active" : ""}`}
+            type="button"
+            aria-pressed={availableOnly}
+            onClick={() => {
+              setAvailableOnly((current) => !current);
+              setCurrentPage(1);
+            }}
+          >
+            <span aria-hidden="true">{availableOnly ? "✓" : ""}</span>
+            Available to Borrow
+          </button>
+          <button
+            className={`toolbar-pill${forSaleOnly ? " is-active" : ""}`}
+            type="button"
+            aria-pressed={forSaleOnly}
+            onClick={() => {
+              setForSaleOnly((current) => !current);
+              setCurrentPage(1);
+            }}
+          >
+            <span aria-hidden="true">{forSaleOnly ? "✓" : ""}</span>
+            For Sale
+          </button>
+          <button
+            className={`toolbar-pill${savedOnly ? " is-active" : ""}`}
+            type="button"
+            aria-pressed={savedOnly}
+            onClick={() => {
+              setSavedOnly((current) => !current);
+              setCurrentPage(1);
+            }}
+          >
+            <span aria-hidden="true">{savedOnly ? "♥" : "♡"}</span>
+            Saved
+          </button>
+          <label className={`toolbar-pill toolbar-category${selectedCategory ? " is-active" : ""}`}>
+            Category
+            <select
+              aria-label="Filter by category"
+              value={selectedCategory}
+              onChange={(event) => {
+                setSelectedCategory(event.target.value);
+                setCurrentPage(1);
+              }}
             >
-              {pill.isDropdown ? (
-                <>
-                  {pill.label} <span>▾</span>
-                </>
-              ) : (
-                <>
-                  <span role="img" aria-label="check">
-                    {pill.active ? "✓" : ""}
-                  </span>
-                  {pill.label}
-                </>
-              )}
+              <option value="">All</option>
+              {categories.map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+          </label>
+          {(availableOnly || forSaleOnly || savedOnly || selectedCategory) && (
+            <button
+              className="toolbar-clear"
+              type="button"
+              onClick={clearFilters}
+            >
+              Clear filters
             </button>
-          ))}
+          )}
         </div>
       </section>
+      {savedBooksError && (
+        <p className="discover-save-error" role="alert">{savedBooksError}</p>
+      )}
+      {catalogError && (
+        <p className="discover-borrow-error" role="alert">{catalogError}</p>
+      )}
+      {borrowError && (
+        <p className="discover-borrow-error" role="alert">{borrowError}</p>
+      )}
 
       {/* Bookshelf Header */}
       <section className="discover-header">
         <div>
           <h2>The bookshelf</h2>
-          <p>48 books to discover</p>
+          <p>{filteredBooks.length} {filteredBooks.length === 1 ? "book" : "books"} to discover</p>
         </div>
         <div className="discover-sort">
-          <span>Sort by:</span>
-          <select defaultValue="Editor's picks">
-            <option>Editor's picks</option>
-            <option>Price: Low to High</option>
-            <option>Price: High to Low</option>
-            <option>Newest Arrivals</option>
-          </select>
+          <span className="discover-sort__label">REFINE YOUR SHELF</span>
+          <div
+            className="discover-sort__control"
+            ref={sortControlRef}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setSortOpen(false);
+              }
+            }}
+          >
+            <button
+              ref={sortTriggerRef}
+              className={`discover-sort__trigger${sortOpen ? " is-open" : ""}`}
+              type="button"
+              aria-expanded={sortOpen}
+              aria-controls="book-sort-options"
+              onClick={() => setSortOpen((isOpen) => !isOpen)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setSortOpen(true);
+                }
+              }}
+            >
+              <span className="discover-sort__trigger-icon" aria-hidden="true">↕</span>
+              <span className="discover-sort__trigger-copy">
+                <span>Sort by</span>
+                <strong>{selectedSort.label}</strong>
+              </span>
+              <span className="discover-sort__chevron" aria-hidden="true">⌄</span>
+            </button>
+            {sortOpen && (
+              <div
+                className="discover-sort__options"
+                id="book-sort-options"
+                role="group"
+                aria-label="Sort books"
+              >
+                <span className="discover-sort__options-heading">CHOOSE ORDER</span>
+                {sortOptions.map((option) => (
+                  <button
+                    className={`discover-sort__option${sortOrder === option.value ? " is-selected" : ""}`}
+                    key={option.value}
+                    type="button"
+                    aria-pressed={sortOrder === option.value}
+                    onClick={() => {
+                      setSortOrder(option.value);
+                      setCurrentPage(1);
+                      setSortOpen(false);
+                    }}
+                  >
+                    <span className="discover-sort__option-icon" aria-hidden="true">
+                      {option.icon}
+                    </span>
+                    <span className="discover-sort__option-copy">
+                      <strong>{option.label}</strong>
+                      <small>{option.detail}</small>
+                    </span>
+                    {sortOrder === option.value && (
+                      <span className="discover-sort__check" aria-hidden="true">✓</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
       {/* Book Grid */}
+      {filteredBooks.length ? (
       <section className="discover-grid">
         {paginatedBooks.map((book) => (
           <article key={book.id} className="book-card">
             <div className="book-card__topline">
               <div className="book-card__badge">
-                <span role="img" aria-label="available">✓</span> Available
+                <span role="img" aria-label={book.available ? "available" : "unavailable"}>
+                  {book.available ? "✓" : "×"}
+                </span>{" "}
+                {book.available ? "Available" : "Unavailable"}
               </div>
               <button
-                className="book-card__fav"
-                aria-label={`Favorite ${book.title}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  console.log("Toggle favorite:", book.title);
-                }}
+                className={`book-card__fav${savedBookIds.includes(book.id) ? " is-saved" : ""}`}
+                type="button"
+                aria-label={`${savedBookIds.includes(book.id) ? "Remove" : "Save"} ${book.title} ${savedBookIds.includes(book.id) ? "from" : "to"} saved books`}
+                aria-pressed={savedBookIds.includes(book.id)}
+                onClick={() => toggleSavedBook(book.id)}
               >
-                ♡
+                {savedBookIds.includes(book.id) ? "♥" : "♡"}
               </button>
             </div>
             <Link to={`/book/${book.id}`} className="book-card__cover-link">
-              <div className={`book-cover book-cover--${book.tone}`}>
-                <span className="book-cover-mark">B</span>
-                <span className="book-cover-title">{book.title}</span>
-                <span className="book-cover-author">{book.author}</span>
+              <div className={`book-cover book-cover--${book.tone}${book.coverImage ? " book-cover--with-image" : ""}`}>
+                {book.coverImage ? (
+                  <img src={book.coverImage} alt={`Cover of ${book.title}`} />
+                ) : (
+                  <>
+                    <span className="book-cover-mark">B</span>
+                    <span className="book-cover-title">{book.title}</span>
+                    <span className="book-cover-author">{book.author}</span>
+                  </>
+                )}
               </div>
             </Link>
             <div className="book-card__info">
@@ -218,34 +530,55 @@ function Discover() {
               <div className="book-card__actions">
                 <button
                   className="btn-borrow"
+                  type="button"
+                  disabled={!book.available || borrowedBookIds.includes(book.id)}
                   onClick={(e) => {
                     e.preventDefault();
                     handleBorrow(book);
                   }}
                 >
-                  Borrow
+                  {!book.available
+                    ? "Unavailable"
+                    : borrowedBookIds.includes(book.id)
+                      ? "Already borrowed"
+                      : "Borrow"}
                 </button>
-                <button
-                  className="btn-buy"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleBuy(book);
-                  }}
-                >
-                  Buy
-                </button>
+                {book.forSale !== false && book.price && (
+                  <button
+                    className="btn-buy"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleBuy(book);
+                    }}
+                  >
+                    Buy
+                  </button>
+                )}
               </div>
             </div>
           </article>
         ))}
       </section>
+      ) : (
+        <div className="discover-empty" role="status">
+          <h3>No matching books</h3>
+          <p>Try another search or clear some filters to see more books.</p>
+          {(availableOnly || forSaleOnly || savedOnly || selectedCategory) && (
+            <button className="toolbar-clear" type="button" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Pagination & Count */}
       <section className="discover-pagination">
         <span className="pagination-count">
-          Showing {1}-{paginatedBooks.length} of 48 books
+          {filteredBooks.length
+            ? `Showing ${firstResult}-${lastResult} of ${filteredBooks.length} books`
+            : "No books to show"}
         </span>
-        <div className="pagination-controls">
+        {totalPages > 1 && <div className="pagination-controls">
           <button disabled={currentPage === 1} onClick={() => setCurrentPage(1)}>
             ←
           </button>
@@ -255,7 +588,7 @@ function Discover() {
           >
             ‹
           </button>
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((page) => (
+          {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
             <button
               key={page}
               className={currentPage === page ? "is-active" : ""}
@@ -276,7 +609,7 @@ function Discover() {
           >
             →
           </button>
-        </div>
+        </div>}
       </section>
 
       <footer className="discover-footer">

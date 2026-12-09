@@ -1,156 +1,94 @@
 import { useState } from "react";
-import { BookOpen, LockKeyhole, Mail, Sparkles, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import api from "../services/api";
+import axios from "axios";
+import bookie from "../assets/bookie.png";
+import libraryImage from "../assets/test.jpg";
+import "../styles/auth.css";
 
-export default function Register() {
+function Register() {
   const navigate = useNavigate();
-  const { login } = useAuth();
-  const [form, setForm] = useState({
+  const [formData, setFormData] = useState({
     username: "",
     email: "",
     password: "",
     confirmPassword: "",
   });
   const [error, setError] = useState("");
-<<<<<<< HEAD
   const [loading, setLoading] = useState(false);
   const [registered, setRegistered] = useState(false);
-=======
-  const [busy, setBusy] = useState(false);
->>>>>>> origin/update_backend
 
-  const submit = async (event) => {
+  const handleChange = (event) => {
+    setFormData({
+      ...formData,
+      [event.target.name]: event.target.value,
+    });
+  };
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
 
-    if (form.password !== form.confirmPassword) {
+    if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
 
-    setBusy(true);
+    setLoading(true);
     try {
-      const { data } = await api.post("/users/register", {
-        username: form.username,
-        email: form.email,
-        password: form.password,
+      await axios.post("http://localhost:3000/api/users/register", {
+        username: formData.username,
+        email: formData.email,
+        password: formData.password,
       });
-<<<<<<< HEAD
-
       setRegistered(true);
-=======
-      login(data);
-      navigate("/books", { replace: true });
->>>>>>> origin/update_backend
-    } catch (err) {
-      setError(err.response?.data?.message || "Could not create your account. Please try again.");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Registration failed.");
     } finally {
-      setBusy(false);
+      setLoading(false);
     }
   };
 
   return (
-    <main className="auth-page">
-      <section className="auth-shell register-shell">
-        <aside className="auth-art register-art">
-          <div className="art-top">
-            <Link to="/register" className="mini-brand"><BookOpen size={22} /> bookie.</Link>
-            <span className="art-pill"><Sparkles size={14} /> A WORLD OF STORIES</span>
+    <main className="auth-container">
+      <aside className="register-visual">
+        <img
+          className="register-visual__image"
+          src={libraryImage}
+          alt=""
+          aria-hidden="true"
+        />
+        <div className="register-visual__content">
+          <Link className="register-brand" to="/" aria-label="Bookie home">
+            bookie<span>.</span>
+          </Link>
+          <div className="register-visual__copy">
+            <span className="register-visual__eyebrow">A HOME FOR EVERY READER</span>
+            <h1>
+              Every reader
+              <br />
+              belongs <em>here.</em>
+            </h1>
+            <p>
+              Find a little inspiration, discover a new favorite, and make room
+              for one more chapter.
+            </p>
           </div>
-          <div className="art-copy">
-            <span className="section-kicker">MAKE YOURSELF AT HOME</span>
-            <h1>Your next<br /><em>favorite begins here.</em></h1>
-            <p className="art-description">Create your account and start building a bookshelf that feels like yours.</p>
+          <div className="register-visual__note">
+            <span aria-hidden="true">✦</span>
+            <span>Make time for a story that stays with you.</span>
           </div>
-          <div className="register-illustration" aria-hidden="true">📚<span>✦</span></div>
-          <p className="art-footer">Every reader has a story. Start yours here.</p>
-        </aside>
-
-        <div className="auth-panel">
-          <Link to="/register" className="mobile-brand"><BookOpen size={22} /> bookie.</Link>
-          <div className="auth-content">
-            <span className="section-kicker">JOIN THE BOOKIE COMMUNITY</span>
-            <h2>Create your <span>account.</span></h2>
-            <p className="muted">A cozy corner for discovering your next favorite book.</p>
-
-            {error && <div className="alert error-alert" role="alert">{error}</div>}
-
-            <form className="auth-form" onSubmit={submit}>
-              <label htmlFor="register-username">Username</label>
-              <div className="input-wrap">
-                <UserRound size={18} aria-hidden="true" />
-                <input
-                  id="register-username"
-                  name="username"
-                  value={form.username}
-                  onChange={(event) => setForm({ ...form, username: event.target.value })}
-                  placeholder="Choose a username"
-                  autoComplete="username"
-                  minLength={2}
-                  maxLength={60}
-                  required
-                />
-              </div>
-
-              <label htmlFor="register-email">Email address</label>
-              <div className="input-wrap">
-                <Mail size={18} aria-hidden="true" />
-                <input
-                  id="register-email"
-                  name="email"
-                  type="email"
-                  value={form.email}
-                  onChange={(event) => setForm({ ...form, email: event.target.value })}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  required
-                />
-              </div>
-
-              <label htmlFor="register-password">Password</label>
-              <div className="input-wrap">
-                <LockKeyhole size={18} aria-hidden="true" />
-                <input
-                  id="register-password"
-                  name="password"
-                  type="password"
-                  value={form.password}
-                  onChange={(event) => setForm({ ...form, password: event.target.value })}
-                  placeholder="At least 8 characters"
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
-              </div>
-
-              <label htmlFor="register-confirm-password">Confirm password</label>
-              <div className="input-wrap">
-                <LockKeyhole size={18} aria-hidden="true" />
-                <input
-                  id="register-confirm-password"
-                  name="confirmPassword"
-                  type="password"
-                  value={form.confirmPassword}
-                  onChange={(event) => setForm({ ...form, confirmPassword: event.target.value })}
-                  placeholder="Enter your password again"
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
-              </div>
-
-              <button className="primary-button" disabled={busy}>
-                {busy ? "Creating account..." : "Create account"} <BookOpen size={17} />
-              </button>
-            </form>
-
-            <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
-          </div>
-          <p className="panel-foot">Made for people who love a good story.</p>
         </div>
-<<<<<<< HEAD
+      </aside>
+
+      <section className="auth-card" aria-label="Bookie account registration">
+        <div className="register-card-top">
+          <img className="logo-image" src={bookie} alt="Bookie" />
+          {!registered && (
+            <p>
+              Already a member? <Link to="/login">Sign in</Link>
+            </p>
+          )}
+        </div>
 
         {registered ? (
           <div className="register-success" role="status" aria-live="polite">
@@ -168,7 +106,7 @@ export default function Register() {
             <p className="register-success-eyebrow">Account created</p>
             <h2>Welcome to Bookie, {formData.username.trim()}!</h2>
             <p className="register-success-description">
-              Your account is ready. Sign in to explore, borrow, and manage your
+              Your account is ready. Sign in to explore and manage your
               favorite books.
             </p>
             <p className="register-success-email">
@@ -179,107 +117,108 @@ export default function Register() {
               className="auth-button register-success-button"
               onClick={() => navigate("/login")}
             >
-              Continue to login
+              Continue to login <span aria-hidden="true">→</span>
             </button>
           </div>
         ) : (
           <>
-        {/* TITLE */}
-        <h2>Create Account</h2>
+            <div className="register-heading">
+              <span className="register-heading__eyebrow">
+                <span aria-hidden="true">✦</span> CREATE YOUR FREE ACCOUNT
+              </span>
+              <h2 id="register-title">Start your next chapter.</h2>
+              <p>Join Bookie and find the books you’ll want to keep close.</p>
+            </div>
 
-        <p className="auth-description">
-          Join Bookie and discover your next favorite book.
-        </p>
+            <form className="register-form" onSubmit={handleSubmit}>
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
 
-        {/* ERROR */}
-        {error && (
-          <p className="error">
-            {error}
-          </p>
-        )}
+              <div className="register-form-grid">
+                <div className="form-group">
+                  <label htmlFor="register-username">Username</label>
+                  <input
+                    id="register-username"
+                    type="text"
+                    name="username"
+                    placeholder="Choose a username"
+                    value={formData.username}
+                    onChange={handleChange}
+                    autoComplete="username"
+                    minLength={2}
+                    maxLength={60}
+                    required
+                  />
+                </div>
 
-        {/* REGISTER FORM */}
-        <form onSubmit={handleSubmit}>
+                <div className="form-group">
+                  <label htmlFor="register-email">Email address</label>
+                  <input
+                    id="register-email"
+                    type="email"
+                    name="email"
+                    placeholder="you@example.com"
+                    value={formData.email}
+                    onChange={handleChange}
+                    autoComplete="email"
+                    required
+                  />
+                </div>
 
-          <div className="form-group">
-            <label>Username</label>
-            <input
-              type="text"
-              name="username"
-              placeholder="Enter username"
-              value={formData.username}
-              onChange={handleChange}
-              autoComplete="username"
-              required
-            />
-          </div>
+                <div className="form-group">
+                  <label htmlFor="register-password">Password</label>
+                  <input
+                    id="register-password"
+                    type="password"
+                    name="password"
+                    placeholder="At least 8 characters"
+                    value={formData.password}
+                    onChange={handleChange}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                  />
+                </div>
 
-          <div className="form-group">
-            <label>Email</label>
-            <input
-              type="email"
-              name="email"
-              placeholder="Enter email"
-              value={formData.email}
-              onChange={handleChange}
-              autoComplete="email"
-              required
-            />
-          </div>
+                <div className="form-group">
+                  <label htmlFor="register-confirm-password">
+                    Confirm password
+                  </label>
+                  <input
+                    id="register-confirm-password"
+                    type="password"
+                    name="confirmPassword"
+                    placeholder="Enter it one more time"
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                  />
+                </div>
+              </div>
 
-          <div className="form-group">
-            <label>Password</label>
-            <input
-              type="password"
-              name="password"
-              placeholder="Enter password"
-              value={formData.password}
-              onChange={handleChange}
-              minLength={8}
-              autoComplete="new-password"
-              required
-            />
-          </div>
+              <button
+                type="submit"
+                className="auth-button"
+                disabled={loading}
+              >
+                {loading ? "Creating your account..." : "Create account"}
+                {!loading && <span aria-hidden="true">→</span>}
+              </button>
+            </form>
 
-          <div className="form-group">
-            <label>Confirm Password</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              placeholder="Confirm password"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              minLength={8}
-              autoComplete="new-password"
-              required
-            />
-          </div>
-
-          {/* BUTTON */}
-          <button
-            type="submit"
-            className="auth-button"
-            disabled={loading}
-          >
-            {loading ? "Creating Account..." : "Register"}
-          </button>
-
-        </form>
-
-        {/* LOGIN */}
-        <p className="auth-footer">
-          Already have an account?
-          <Link to="/login"> Login</Link>
-        </p>
+            <p className="register-privacy">
+              Your details are used only to create your Bookie account.
+            </p>
           </>
         )}
-
-      </div>
-
-    </div>
-=======
       </section>
     </main>
->>>>>>> origin/update_backend
   );
 }
+
+export default Register;

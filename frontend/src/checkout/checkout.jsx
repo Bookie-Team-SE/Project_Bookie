@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import SiteNav from "../components/site-nav";
 import { books } from "../data/books";
+import { addNotification } from "../data/notifications";
 import "./checkout.css";
 
 function Checkout() {
@@ -25,9 +26,20 @@ function Checkout() {
 
   const handlePlaceOrder = (e) => {
     e.preventDefault();
-    setOrderNotice(
-      "This checkout is a demo. No order was submitted and no payment was processed."
-    );
+    const notice =
+      `No order was placed for ${book.title}; this demo does not process payments.`;
+    setOrderNotice(notice);
+
+    try {
+      addNotification({
+        type: "checkout",
+        title: "Purchase not completed",
+        message: notice,
+      });
+    } catch (error) {
+      console.error("Could not save the checkout notification:", error);
+      setOrderNotice(`${notice} The notification could not be saved.`);
+    }
   };
 
   if (!book) {

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1">
+      <stop stop-color="#293d3b"/>
+      <stop offset="1" stop-color="#101e25"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <circle cx="425" cy="250" r="108" fill="#d6d5bd" fill-opacity=".88"/>
+  <path d="M0 600 110 500l80 62 105-150 90 104 88-64 127 129v319H0z" fill="#1c3433"/>
+  <path d="m310 230-58 152h67l-37 124 113-179h-69l54-97z" fill="#d5d9bb" fill-opacity=".8"/>
+  <path d="M65 790V588h115v202m-95-202v-82h74v82m-50 0v-52h25v52" fill="#111f25" stroke="#bdc5a5" stroke-width="5"/>
+  <path d="M75 810h450" stroke="#aab38e" stroke-width="3"/>
+  <text x="300" y="690" fill="#f3f0d9" font-family="Georgia,serif" font-size="64" text-anchor="middle" letter-spacing="5">FRANKENSTEIN</text>
+  <text x="300" y="750" fill="#c6cba9" font-family="Arial,sans-serif" font-size="22" text-anchor="middle" letter-spacing="5">MARY SHELLEY</text>
+</svg>

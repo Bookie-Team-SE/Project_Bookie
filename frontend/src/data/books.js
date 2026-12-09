@@ -1,3 +1,10 @@
+import secretHistoryCover from "../assets/covers/secret-history.svg";
+import frankensteinCover from "../assets/covers/frankenstein.svg";
+import janeEyreCover from "../assets/covers/jane-eyre.svg";
+import prideAndPrejudiceCover from "../assets/covers/pride-and-prejudice.svg";
+import dorianGrayCover from "../assets/covers/dorian-gray.svg";
+import wutheringHeightsCover from "../assets/covers/wuthering-heights.svg";
+
 export const books = [
   {
     id: 1,
@@ -6,6 +13,7 @@ export const books = [
     category: "Literary Fiction",
     price: "$18.00",
     tone: "navy",
+    coverImage: secretHistoryCover,
     available: true,
     description:
       "Under the influence of their charismatic classics professor, a group of clever, eccentric students at an elite New England college discover a way of thinking and living that is a world away from their contemporaries. A spellbinding story of beauty, obsession, and the price of belonging.",
@@ -31,6 +39,7 @@ export const books = [
     category: "Gothic Fiction",
     price: "$14.00",
     tone: "green",
+    coverImage: frankensteinCover,
     available: true,
     description:
       "Victor Frankenstein creates life, only to confront the consequences of his ambition and the loneliness of the being he brought into the world.",
@@ -42,6 +51,7 @@ export const books = [
     category: "Classics",
     price: "$16.00",
     tone: "rose",
+    coverImage: janeEyreCover,
     available: true,
     description:
       "Orphaned Jane Eyre grows into an independent young woman and governess, finding love and mystery at Thornfield Hall.",
@@ -53,6 +63,7 @@ export const books = [
     category: "Classics",
     price: "$15.00",
     tone: "gold",
+    coverImage: prideAndPrejudiceCover,
     available: true,
     description:
       "Elizabeth Bennet navigates family expectations, first impressions, and the possibility of love in Jane Austen’s celebrated novel.",
@@ -64,6 +75,7 @@ export const books = [
     category: "Gothic Fiction",
     price: "$14.00",
     tone: "plum",
+    coverImage: dorianGrayCover,
     available: true,
     description:
       "A portrait becomes a haunting record of Dorian Gray’s choices as he tries to preserve his youth and evade their consequences.",
@@ -75,6 +87,7 @@ export const books = [
     category: "Classics",
     price: "$16.00",
     tone: "navy",
+    coverImage: wutheringHeightsCover,
     available: true,
     description:
       "Set on the Yorkshire moors, Emily Bronte’s novel follows generations shaped by fierce love, loss, and revenge.",

@@ -1,17 +1,33 @@
-import { Navigate, Route, Routes } from "react-router-dom";
-import { useAuth } from "./context/AuthContext";
+
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Register from "./pages/register";
 import Login from "./pages/login";
-<<<<<<< HEAD
+import PasswordReset from "./pages/PasswordReset";
 import Dashboard from "./dashboard/dashboard";
 import Discover from "./discover/discover";
 import BookDetail from "./bookdetail/bookdetail";
 import Checkout from "./checkout/checkout";
+import AdminBooks from "./pages/admin-books";
 
 function isAuthenticated() {
   return Boolean(
     localStorage.getItem("bookieToken") ||
     sessionStorage.getItem("bookieToken")
   );
+}
+
+function isAdmin() {
+  const savedUser =
+    localStorage.getItem("bookieUser") ||
+    sessionStorage.getItem("bookieUser");
+  if (!savedUser) return false;
+
+  try {
+    return JSON.parse(savedUser)?.isAdmin === true;
+  } catch (error) {
+    console.error("Could not read the saved user profile:", error);
+    return false;
+  }
 }
 
 function App() {
@@ -29,6 +45,14 @@ function App() {
         />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route
+          path="/forgot-password"
+          element={<PasswordReset mode="request" />}
+        />
+        <Route
+          path="/reset-password"
+          element={<PasswordReset mode="reset" />}
+        />
         <Route
           path="/dashboard"
           element={
@@ -53,30 +77,18 @@ function App() {
             isAuthenticated() ? <Checkout /> : <Navigate to="/login" replace />
           }
         />
+        <Route
+          path="/admin/books"
+          element={
+            isAuthenticated() && isAdmin()
+              ? <AdminBooks />
+              : <Navigate to="/discover" replace />
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
-=======
-import Register from "./pages/register";
-import Books from "./pages/Books";
-import Settings from "./pages/Settings";
-
-function PrivateRoute({ children }) {
-  const { user, loading } = useAuth();
-  if (loading) return <div className="loading-screen">Opening Bookie...</div>;
-  return user ? children : <Navigate to="/login" replace/>;
->>>>>>> origin/update_backend
 }
 
-export default function App() {
-  const { user } = useAuth();
-  return <Routes>
-    <Route path="/" element={<Navigate to={user ? "/books" : "/login"} replace/>}/>
-    <Route path="/login" element={user ? <Navigate to="/books" replace/> : <Login/>}/>
-    <Route path="/register" element={user ? <Navigate to="/books" replace/> : <Register/>}/>
-    <Route path="/books" element={<PrivateRoute><Books/></PrivateRoute>}/>
-    <Route path="/settings" element={<PrivateRoute><Settings/></PrivateRoute>}/>
-    <Route path="*" element={<Navigate to="/" replace/>}/>
-  </Routes>;
-}
+export default App;
