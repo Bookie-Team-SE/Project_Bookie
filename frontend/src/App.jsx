@@ -30,25 +30,32 @@ function isAdmin() {
   }
 }
 
+function HomeRoute() {
+  return <Navigate to={isAuthenticated() ? "/dashboard" : "/login"} replace />;
+}
+
+function LoginRoute() {
+  return isAuthenticated() ? <Navigate to="/dashboard" replace /> : <Login />;
+}
+
+function AuthenticatedRoute({ children }) {
+  return isAuthenticated() ? children : <Navigate to="/login" replace />;
+}
+
+function AdminRoute() {
+  if (!isAuthenticated()) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return isAdmin() ? <AdminBooks /> : <Navigate to="/discover" replace />;
+}
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route
-          path="/"
-          element={
-            <Navigate
-              to={isAuthenticated() ? "/dashboard" : "/login"}
-              replace
-            />
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            isAuthenticated() ? <Navigate to="/dashboard" replace /> : <Login />
-          }
-        />
+        <Route path="/" element={<HomeRoute />} />
+        <Route path="/login" element={<LoginRoute />} />
         <Route path="/register" element={<Register />} />
         <Route
           path="/forgot-password"
@@ -61,35 +68,36 @@ function App() {
         <Route
           path="/dashboard"
           element={
-            isAuthenticated() ? <Dashboard /> : <Navigate to="/login" replace />
+            <AuthenticatedRoute>
+              <Dashboard />
+            </AuthenticatedRoute>
           }
         />
         <Route
           path="/discover"
           element={
-            isAuthenticated() ? <Discover /> : <Navigate to="/login" replace />
+            <AuthenticatedRoute>
+              <Discover />
+            </AuthenticatedRoute>
           }
         />
         <Route
           path="/book/:id"
           element={
-            isAuthenticated() ? <BookDetail /> : <Navigate to="/login" replace />
+            <AuthenticatedRoute>
+              <BookDetail />
+            </AuthenticatedRoute>
           }
         />
         <Route
           path="/checkout"
           element={
-            isAuthenticated() ? <Checkout /> : <Navigate to="/login" replace />
+            <AuthenticatedRoute>
+              <Checkout />
+            </AuthenticatedRoute>
           }
         />
-        <Route
-          path="/admin/books"
-          element={
-            isAuthenticated() && isAdmin()
-              ? <AdminBooks />
-              : <Navigate to="/discover" replace />
-          }
-        />
+        <Route path="/admin/books" element={<AdminRoute />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
